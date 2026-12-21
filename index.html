@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Chapter Zero: Signal Run</title>
+<style>
+  :root { color-scheme: dark; }
+  html, body { margin: 0; height: 100%; background: #05060c; font-family: ui-sans-serif, system-ui, sans-serif; overflow: hidden; }
+  #hud { position: fixed; inset: 0; pointer-events: none; color: #e8ecff; }
+  .panel { position: absolute; padding: 10px 14px; border-radius: 12px; background: rgba(10,14,28,.72); border: 1px solid rgba(120,150,255,.25); backdrop-filter: blur(6px); font-size: 14px; letter-spacing: .2px; }
+  #stats { top: 16px; left: 16px; line-height: 1.5; }
+  #stats b { color: #8fb3ff; font-weight: 600; }
+  #hint { bottom: 16px; left: 16px; color: #9fb0d6; }
+  #overlay { position: fixed; inset: 0; display: none; place-items: center; background: rgba(4,6,14,.82); color: #e8ecff; text-align: center; }
+  #overlay.on { display: grid; }
+  #overlay h1 { margin: 0 0 8px; font-size: 34px; letter-spacing: -.5px; }
+  #overlay p { margin: 0 0 18px; color: #9fb0d6; }
+  #overlay button { pointer-events: auto; cursor: pointer; border: 0; border-radius: 999px; padding: 12px 26px; font-size: 15px; font-weight: 600; background: #5b7cfa; color: #fff; }
+  #overlay button:hover { background: #6d8bff; }
+  #err { position: fixed; bottom: 12px; right: 12px; max-width: 46ch; font-size: 12px; color: #ffb4b4; }
+</style>
+</head>
+<body>
+<div id="hud">
+  <div class="panel" id="stats">Signal <b id="score">0 / 8</b> &nbsp;·&nbsp; Time <b id="time">75.0</b>s &nbsp;·&nbsp; Hits <b id="hits">0</b></div>
+  <div class="panel" id="hint">WASD or arrow keys to move · collect every signal shard before the clock runs out · the red rings reset you</div>
+</div>
+<div id="overlay">
+  <div>
+    <h1 id="title">Chapter Zero: Signal Run</h1>
+    <p id="sub">Collect all 8 shards in 75 seconds.</p>
+    <button id="again">Run it again</button>
+  </div>
+</div>
+<div id="err"></div>
+<script type="importmap">
+{ "imports": {
+  "three": "https://unpkg.com/three@0.169.0/build/three.module.js",
+  "three/addons/": "https://unpkg.com/three@0.169.0/examples/jsm/"
+} }
+</script>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
