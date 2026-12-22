@@ -11,11 +11,28 @@ const subEl = document.getElementById("sub");
 const againBtn = document.getElementById("again");
 const errEl = document.getElementById("err");
 
-const renderer = new THREE.WebGLRenderer({ antialias: true });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+// A phone GPU does not need 500k faces, three textures and a shadow map to
+// draw one drone. On touch devices the game runs the primitive rig, skips the
+// GLB download entirely and drops the expensive renderer settings - a black
+// canvas on a phone is worse than a simpler scene.
+const isTouch = matchMedia("(pointer: coarse)").matches || "ontouchstart" in window;
+const lowPower = isTouch || Math.min(innerWidth, innerHeight) < 560;
+
+let renderer;
+try {
+  renderer = new THREE.WebGLRenderer({ antialias: !lowPower, powerPreference: "high-performance" });
+} catch (e) {
+  errEl.textContent = "This browser could not start WebGL, so the 3D scene cannot run here.";
+  throw e;
+}
+renderer.setPixelRatio(Math.min(devicePixelRatio, lowPower ? 1.5 : 2));
 renderer.setSize(innerWidth, innerHeight);
-renderer.shadowMap.enabled = true;
+renderer.shadowMap.enabled = !lowPower;
 document.body.appendChild(renderer.domElement);
+renderer.domElement.addEventListener("webglcontextlost", (e) => {
+  e.preventDefault();
+  errEl.textContent = "Graphics context lost. Reload the page to restart the run.";
+});
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x05060c);
@@ -137,8 +154,44 @@ addEventListener("keydown", (e) => {
 addEventListener("keyup", (e) => keys.delete(e.key.toLowerCase()));
 addEventListener("blur", () => keys.clear());
 
+// touch: drag anywhere on the canvas and the drone moves that way, measured
+// from where the finger went down. The dead zone keeps a tap from drifting.
+let touchDir = { x: 0, z: 0 };
+let touchStart = null;
+const canvasEl = renderer.domElement;
+canvasEl.addEventListener("pointerdown", (e) => { touchStart = { x: e.clientX, y: e.clientY }; });
+canvasEl.addEventListener("pointermove", (e) => {
+  if (!touchStart) return;
+  const dx = e.clientX - touchStart.x;
+  const dy = e.clientY - touchStart.y;
+  const len = Math.hypot(dx, dy);
+  touchDir = len < 12 ? { x: 0, z: 0 } : { x: dx / len, z: dy / len };
+});
+const endTouch = () => { touchStart = null; touchDir = { x: 0, z: 0 }; };
+canvasEl.addEventListener("pointerup", endTouch);
+canvasEl.addEventListener("pointercancel", endTouch);
+canvasEl.addEventListener("pointerleave", endTouch);
+
+// On-screen d-pad for phones: shown only on touch devices, and it drives the
+// same key set the keyboard uses, so there is one movement path to reason about.
+if (isTouch) {
+  document.body.classList.add("touch");
+  const hint = document.getElementById("hint");
+  if (hint) hint.textContent = "Drag anywhere or use the arrows · collect every signal shard before the clock runs out · the red rings reset you";
+  document.querySelectorAll("#pad button").forEach((btn) => {
+    const key = btn.dataset.k;
+    const press = (e) => { e.preventDefault(); keys.add(key); btn.classList.add("on"); };
+    const release = (e) => { if (e) e.preventDefault(); keys.delete(key); btn.classList.remove("on"); };
+    btn.addEventListener("pointerdown", press);
+    btn.addEventListener("pointerup", release);
+    btn.addEventListener("pointerleave", release);
+    btn.addEventListener("pointercancel", release);
+  });
+}
+
 function inputDir() {
   let x = 0, z = 0;
+  if (touchDir.x || touchDir.z) { x += touchDir.x; z += touchDir.z; }
   if (keys.has("a") || keys.has("arrowleft")) x -= 1;
   if (keys.has("d") || keys.has("arrowright")) x += 1;
   if (keys.has("w") || keys.has("arrowup")) z -= 1;
@@ -194,7 +247,7 @@ function frame() {
   requestAnimationFrame(frame);
 }
 
-loadModels(["drone", "shard", "hazard"]).then((m) => {
+loadModels(lowPower ? [] : ["drone", "shard", "hazard"]).then((m) => {
   models = m;
   // The Tripo export replaces the primitive capsule. Scale is baked from the
   // export (about 1 m long); the capsule is hidden rather than removed so the
