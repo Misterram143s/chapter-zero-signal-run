@@ -7,6 +7,11 @@
 <style>
   :root { color-scheme: dark; }
   html, body { margin: 0; height: 100%; background: #05060c; font-family: ui-sans-serif, system-ui, sans-serif; overflow: hidden; }
+  canvas { touch-action: none; display: block; }
+  #pad { position: fixed; right: 18px; bottom: 104px; display: none; grid-template-columns: repeat(3, 58px); grid-template-rows: repeat(2, 58px); gap: 8px; z-index: 5; }
+  body.touch #pad { display: grid; }
+  #pad button { border-radius: 14px; border: 1px solid rgba(120,150,255,.38); background: rgba(12,18,36,.82); color: #cfe0ff; font-size: 20px; line-height: 1; touch-action: none; user-select: none; -webkit-user-select: none; }
+  #pad button.on { background: rgba(91,124,250,.62); color: #fff; }
   #hud { position: fixed; inset: 0; pointer-events: none; color: #e8ecff; }
   .panel { position: absolute; padding: 10px 14px; border-radius: 12px; background: rgba(10,14,28,.72); border: 1px solid rgba(120,150,255,.25); backdrop-filter: blur(6px); font-size: 14px; letter-spacing: .2px; }
   #stats { top: 16px; left: 16px; line-height: 1.5; }
@@ -32,6 +37,12 @@
     <p id="sub">Collect all 8 shards in 75 seconds.</p>
     <button id="again">Run it again</button>
   </div>
+</div>
+<div id="pad" role="group" aria-label="Movement">
+  <button data-k="w" style="grid-area:1/2" aria-label="Move up">&#9650;</button>
+  <button data-k="a" style="grid-area:2/1" aria-label="Move left">&#9664;</button>
+  <button data-k="s" style="grid-area:2/2" aria-label="Move down">&#9660;</button>
+  <button data-k="d" style="grid-area:2/3" aria-label="Move right">&#9654;</button>
 </div>
 <div id="err"></div>
 <script type="importmap">
