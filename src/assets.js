@@ -3,8 +3,11 @@
 // own primitive. That keeps the game runnable before any model exists and lets
 // a Tripo export drop straight in without touching the game code.
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 
+// Tripo exports arrive meshopt-compressed, so the loader needs the decoder.
 const loader = new GLTFLoader();
+loader.setMeshoptDecoder(MeshoptDecoder);
 
 export function loadModel(name, base = "./assets/") {
   return new Promise((resolve) => {

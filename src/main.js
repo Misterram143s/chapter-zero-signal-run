@@ -196,6 +196,17 @@ function frame() {
 
 loadModels(["drone", "shard", "hazard"]).then((m) => {
   models = m;
+  // The Tripo export replaces the primitive capsule. Scale is baked from the
+  // export (about 1 m long); the capsule is hidden rather than removed so the
+  // point light and shadow rig stay put.
+  if (m.drone) {
+    const drone = m.drone.clone();
+    drone.scale.setScalar(1.4);
+    drone.rotation.y = Math.PI;
+    drone.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+    playerGroup.add(drone);
+    body.visible = false;
+  }
   newRun();
   requestAnimationFrame(frame);
 }).catch((err) => {
