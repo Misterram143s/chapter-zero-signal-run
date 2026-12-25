@@ -5,6 +5,7 @@ import { loadModels } from "./assets.js";
 const scoreEl = document.getElementById("score");
 const timeEl = document.getElementById("time");
 const hitsEl = document.getElementById("hits");
+const sectorEl = document.getElementById("sector");
 const overlay = document.getElementById("overlay");
 const titleEl = document.getElementById("title");
 const subEl = document.getElementById("sub");
@@ -130,17 +131,45 @@ function buildHazards(snap) {
   }
 }
 
-function newRun() {
-  run = new Run({ seed: Math.floor(Math.random() * 100000) });
+// Each sector gets its own tint so a player can feel the change before reading
+// the HUD: the rim light and the floor pick up the sector colour.
+function applyPalette(snap) {
+  const c = new THREE.Color(snap.palette);
+  rim.color.copy(c);
+  groundMat.color.copy(c).multiplyScalar(0.085);
+}
+
+let stateSince = performance.now();
+let lastState = "playing";
+
+function loadSector(snap) {
   overlay.classList.remove("on");
-  const snap = run.snapshot();
   buildShards(snap);
   buildHazards(snap);
+  applyPalette(snap);
   playerGroup.position.set(snap.player.x, 0.9, snap.player.z);
   renderHud(snap);
+  lastState = snap.state;
+  stateSince = performance.now();
+}
+
+function newRun() {
+  run = new Run({ seed: Math.floor(Math.random() * 100000) });
+  loadSector(run.snapshot());
+}
+
+function nextSector() {
+  const snap = run.nextSector();
+  loadSector(snap);
+}
+
+function retrySector() {
+  const snap = run.retrySector();
+  loadSector(snap);
 }
 
 function renderHud(snap) {
+  if (sectorEl) sectorEl.textContent = `${snap.sector} / ${snap.sectors}`;
   scoreEl.textContent = `${snap.collected} / ${snap.total}`;
   timeEl.textContent = snap.timeLeft.toFixed(1);
   hitsEl.textContent = String(snap.hits);
@@ -205,7 +234,12 @@ addEventListener("resize", () => {
   renderer.setSize(innerWidth, innerHeight);
 });
 
-againBtn.addEventListener("click", newRun);
+againBtn.addEventListener("click", () => {
+  const state = run.snapshot().state;
+  if (state === "sectorWon") nextSector();
+  else if (state === "timeup") retrySector();
+  else newRun();
+});
 
 const clock = new THREE.Clock();
 
@@ -223,7 +257,13 @@ function frame() {
     shardMeshes[i].rotation.y += dt * 2.2;
     shardMeshes[i].position.y = 0.85 + Math.sin(performance.now() / 480 + i) * 0.12;
   }
-  for (const h of hazardMeshes) h.children[0].rotation.z += dt * 0.9;
+  for (let i = 0; i < hazardMeshes.length; i++) {
+    const h = snap.hazards[i];
+    if (!h) continue;
+    hazardMeshes[i].position.x = h.x;
+    hazardMeshes[i].position.z = h.z;
+    hazardMeshes[i].children[0].rotation.z += dt * 0.9;
+  }
 
   // camera trails the player without ever losing the arena
   const targetX = snap.player.x * 0.55;
@@ -235,13 +275,31 @@ function frame() {
 
   renderHud(snap);
 
+  if (snap.state !== lastState) {
+    lastState = snap.state;
+    stateSince = performance.now();
+  }
+
   if (snap.state !== "playing" && !overlay.classList.contains("on")) {
-    titleEl.textContent = snap.state === "won" ? "Signal locked" : "Signal lost";
-    subEl.textContent = snap.state === "won"
-      ? `All ${snap.total} shards in ${(RULES.seconds - snap.timeLeft).toFixed(1)}s with ${snap.hits} hits.`
-      : `You collected ${snap.collected} of ${snap.total} before the clock ran out.`;
+    if (snap.state === "sectorWon") {
+      titleEl.textContent = "Sector cleared";
+      subEl.textContent = `All ${snap.total} shards with ${snap.hits} hits. Next: sector ${snap.sector + 1} of ${snap.sectors}, and the rings start moving.`;
+      againBtn.textContent = "Next sector";
+    } else if (snap.state === "campaignWon") {
+      titleEl.textContent = "All four sectors locked";
+      subEl.textContent = `${snap.campaignShards} shards across ${snap.sectors} sectors in ${Math.round(snap.elapsed)}s, ${snap.campaignHits} hits.`;
+      againBtn.textContent = "Run it again";
+    } else {
+      titleEl.textContent = "Signal lost";
+      subEl.textContent = `You collected ${snap.collected} of ${snap.total} in sector ${snap.sector}. The sector restarts, not the whole run.`;
+      againBtn.textContent = "Retry sector";
+    }
     overlay.classList.add("on");
   }
+
+  // A cleared sector moves on by itself, so an unattended run keeps going;
+  // the button is there for anyone who wants to drive it.
+  if (snap.state === "sectorWon" && performance.now() - stateSince > 2600) nextSector();
 
   renderer.render(scene, camera);
   requestAnimationFrame(frame);
