@@ -86,3 +86,9 @@ and the model now loads in a fraction of the time on a weak laptop or a phone.
 https://youtu.be/pxkV1CkJiG4 - one minute twenty-one, covering all four sectors and ending on
 the campaign totals. Public on YouTube, which the jam asks for. The play in the footage is the
 real build, steered by a small script so the capture is repeatable.
+
+## Beyond Chapter Zero trailer (public)
+
+https://youtu.be/fQ-i4UYi52M - 61 seconds. What is in the build now (sectors 2, 3 and 4 in play),
+then what comes next as a labelled concept card: a second arena, rings that chase instead of
+orbit, and sound. None of the concept items exist in the game today, and the card says so.
